@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>五十音教室 — 日語五十音與生活用語互動教材</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'Noto Sans JP', 'sans-serif'],
+            jp: ['Noto Sans JP', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+    }
+    .kana-char {
+      font-family: 'Noto Sans JP', sans-serif;
+    }
+    /* 自訂捲軸與卡片微互動 */
+    .kana-card {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .kana-card:hover {
+      transform: translateY(-2px);
+    }
+    .speaking-pulse {
+      animation: pulseRing 1.1s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+    /* 筆順描繪動畫 */
+    .stroke-path {
+      stroke-dasharray: 240;
+      stroke-dashoffset: 240;
+      transition: stroke 0.2s ease;
+    }
+    .stroke-path.animate {
+      animation: drawStroke var(--dur, 0.65s) ease-in-out var(--delay, 0s) forwards;
+    }
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 min-h-screen transition-colors">
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 backdrop-blur bg-white/90 dark:bg-stone-900/90 border-b border-stone-200 dark:border-stone-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold text-xl kana-char shadow-sm">
+          あ
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">五十音教室 Gojūon Studio</h1>
+          <p class="text-xs text-stone-500 dark:text-stone-400">基礎教材 · 假名表 · 生活詞彙與日常句子</p>
+        </div>
+      </div>
+
+      <!-- 主分頁切換 -->
+      <nav class="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl">
+        <button data-tab="chart" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium bg-white dark:bg-stone-700 shadow-sm">
+          五十音表
+        </button>
+        <button data-tab="guide" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900">
+          基礎教材
+        </button>
+        <button data-tab="quiz" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900">
+          聽力/假名測驗
+        </button>
+      </nav>
+
+      <!-- 主題切換與進度 -->
+      <div class="flex items-center gap-2">
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs font-medium text-rose-700 dark:text-rose-300">
+          <span>已掌握：</span>
+          <span id="masteredCount">0</span> / <span id="totalKanaCount">0</span>
+        </div>
+        <button id="themeToggle" class="p-2 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-sm" title="切換深色/淺色模式">
+          🌓
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 狀態提示列（取代 alert） -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-2xl bg-stone-900 text-white dark:bg-white dark:text-stone-900 text-sm shadow-xl border border-stone-700/20"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- ==================== 分頁 1：五十音表 ==================== -->
+    <section id="tab-chart" class="tab-panel space-y-5">
+      <!-- 控制面板 -->
+      <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- 平假名 / 片假名 -->
+            <div class="inline-flex rounded-xl bg-stone-100 dark:bg-stone-800 p-1">
+              <button id="scriptHira" class="script-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-rose-600 text-white">
+                平假名 ひらがな
+              </button>
+              <button id="scriptKata" class="script-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300">
+                片假名 カタカナ
+              </button>
+            </div>
+
+            <!-- 音類篩選 -->
+            <div class="inline-flex flex-wrap rounded-xl bg-stone-100 dark:bg-stone-800 p-1 gap-0.5">
+              <button data-group="seion" class="group-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-white dark:bg-stone-700 shadow-sm">
+                清音 (46)
+              </button>
+              <button data-group="dakuon" class="group-btn px-3 py-1.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300">
+                濁音・半濁音 (25)
+              </button>
+              <button data-group="yoon" class="group-btn px-3 py-1.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300">
+                拗音 (33)
+              </button>
+            </div>
+          </div>
+
+          <!-- 搜尋與羅馬拼音顯示 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="搜尋假名、羅馬拼音或詞彙..."
+              class="w-full sm:w-60 px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+            />
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 text-xs sm:text-sm cursor-pointer select-none">
+              <input id="toggleRomaji" type="checkbox" checked class="rounded accent-rose-600" />
+              顯示羅馬拼音
+            </label>
+          </div>
+        </div>
+
+        <!-- 學習小提醒 -->
+        <div class="mt-3 pt-3 border-t border-stone-100 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+          <span>💡 點擊任一假名卡片可查看「生活詞彙、日常句子、筆順/聯想記憶」並朗讀發音；右上角可勾選「已掌握」。</span>
+          <span id="voiceStatus">語音引擎偵測中...</span>
+        </div>
+      </div>
+
+      <!-- 主內容：左側五十音矩陣 + 右側詳解面板 -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- 矩陣區 -->
+        <div class="xl:col-span-7 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 sm:p-5 shadow-sm overflow-x-auto">
+          <div id="kanaGrid" class="min-w-[320px] space-y-2"></div>
+        </div>
+
+        <!-- 詳解與生活例句面板 -->
+        <aside id="detailPanel" class="xl:col-span-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 sm:p-6 shadow-sm xl:sticky xl:top-20 space-y-5">
+          <!-- 動態渲染 -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：基礎教材 ==================== -->
+    <section id="tab-guide" class="tab-panel hidden space-y-6">
+      <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold">日語五十音基礎教材</h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400 mt-1">零基礎也能在 7 天內建立發音、書寫與生活語感的核心指南。</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+            第 1 課 · 系統架構
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <div class="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/70 dark:border-stone-700">
+            <div class="text-rose-600 font-bold text-sm mb-1">1. 平假名（ひらがな）</div>
+            <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+              源自草書，線條圓潤。用於日語固有詞彙、助詞（は、が、を）、動詞與形容詞語尾。初學者務必優先熟練。
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/70 dark:border-stone-700">
+            <div class="text-rose-600 font-bold text-sm mb-1">2. 片假名（カタカナ）</div>
+            <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+              源自楷書偏旁，筆畫方正。主要用於外來語（コーヒー、ホテル）、動植物名稱、擬聲詞與強調語氣。
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/70 dark:border-stone-700">
+            <div class="text-rose-600 font-bold text-sm mb-1">3. 濁音・半濁音・拗音</div>
+            <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+              右上角加兩點「゛」為濁音（が・ざ・だ・ば），加圓圈「゜」為半濁音（ぱ）；い段配小字「ゃ・ゅ・ょ」形成拗音。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 特殊發音規則 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-6 shadow-sm space-y-3">
+          <h3 class="text-lg font-bold">促音（っ／ッ）與長音（ー）</h3>
+          <ul class="space-y-2.5 text-sm text-stone-600 dark:text-stone-300">
+            <li class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
+              <strong class="text-stone-900 dark:text-white">促音（停頓一拍）：</strong>
+              像「まって（等一下）」「きって（郵票）」，在發音前憋氣停頓一拍，再爆破唸出後面的子音。
+            </li>
+            <li class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
+              <strong class="text-stone-900 dark:text-white">長音（拉長一拍）：</strong>
+              如「おかあさん（媽媽）」「ラーメン（拉麵）」，母音長度加倍，詞義會改變（如「おじさん＝叔叔」vs「おじいさん＝爺爺」）。
+            </li>
+          </ul>
+        </div>
+
+        <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-6 shadow-sm space-y-3">
+          <h3 class="text-lg font-bold">高頻生活句型模板（直接套用）</h3>
+          <div id="phraseTemplates" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：測驗 ==================== -->
+    <section id="tab-quiz" class="tab-panel hidden">
+      <div class="max-w-2xl mx-auto bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-6 sm:p-8 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold">五十音與聽力隨堂測驗</h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400">聽發音或看假名，選出正確的羅馬拼音與代表詞。</p>
+          </div>
+          <div class="flex items-center gap-3 text-sm font-semibold">
+            <span class="px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+              得分：<span id="quizScore">0</span>
+            </span>
+            <span class="text-stone-500">第 <span id="quizIndex">1</span> 題</span>
+          </div>
+        </div>
+
+        <div class="text-center py-6 rounded-2xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/70 dark:border-stone-700 space-y-3">
+          <div id="quizKana" class="kana-char text-6xl sm:text-7xl font-bold text-rose-600">あ</div>
+          <button id="quizSpeakBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900 text-sm font-medium hover:opacity-90">
+            🔊 再聽一次發音
+          </button>
+        </div>
+
+        <div id="quizOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div id="quizFeedback" class="hidden p-4 rounded-xl text-sm font-medium"></div>
+
+        <div class="flex justify-end">
+          <button id="nextQuizBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">
+            下一題 →
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 五十音資料庫（清音、濁音/半濁音、拗音 + 每個音的生活詞彙與日常句子）
+    // =========================================================================
+    const KANA_DATA = {
+      seion: [
+        // あ行
+        { id: 'a', row: 'あ行', hira: 'あ', kata: 'ア', romaji: 'a', origin: '安（草書）', originType: '草書', strokes: 3, mnemonic: '像「安」字簡化，嘴巴張大唸「啊」。',
+          word: { jp: 'あさごはん', kana: 'あさごはん', romaji: 'asagohan', zh: '早餐' },
+          sentence: { jp: '朝ごはんを食べました。', romaji: 'Asagohan o tabemashita.', zh: '我吃早餐了。' } },
+        { id: 'i', row: 'あ行', hira: 'い', kata: 'イ', romaji: 'i', origin: '以（草書）', originType: '草書', strokes: 2, mnemonic: '像兩條豎線，發音類似國語「衣」。',
+          word: { jp: 'いぬ', kana: 'いぬ', romaji: 'inu', zh: '狗' },
+          sentence: { jp: '犬が走っています。', romaji: 'Inu ga hashitte imasu.', zh: '狗在跑。' } },
+        { id: 'u', row: 'あ行', hira: 'う', kata: 'ウ', romaji: 'u', origin: '宇（草書）', originType: '草書', strokes: 2, mnemonic: '嘴唇微嘟不圓，介於「烏」與「屋」之間。',
+          word: { jp: 'うみ', kana: 'うみ', romaji: 'umi', zh: '海' },
+          sentence: { jp: '海に行きたいです。', romaji: 'Umi ni ikitai desu.', zh: '我想去海邊。' } },
+        { id: 'e', row: 'あ行', hira: 'え', kata: 'エ', romaji: 'e', origin: '衣（草書）', originType: '草書', strokes: 2, mnemonic: '像「衣」的草書，發音類似「欸」。',
+          word: { jp: 'えき', kana: 'えき', romaji: 'eki', zh: '車站' },
+          sentence: { jp: '駅はどこですか？', romaji: 'Eki wa doko desu ka?', zh: '車站在哪裡？' } },
+        { id: 'o', row: 'あ行', hira: 'お', kata: 'オ', romaji: 'o', origin: '於（草書）', originType: '草書', strokes: 3, mnemonic: '像「於」字，發音類似「喔」。',
+          word: { jp: 'お茶', kana: 'おちゃ', romaji: 'ocha', zh: '茶' },
+          sentence: { jp: 'お茶をください。', romaji: 'Ocha o kudasai.', zh: '請給我一杯茶。' } },
+
+        // か行
+        { id: 'ka', row: 'か行', hira: 'か', kata: 'カ', romaji: 'ka', origin: '加（草書）', originType: '草書', strokes: 3, mnemonic: '源自「加」字，發音「咖」。',
+          word: { jp: 'かばん', kana: 'かばん', romaji: 'kaban', zh: '包包' },
+          sentence: { jp: 'かばんを忘れました。', romaji: 'Kaban o wasuremashita.', zh: '我忘記帶包包了。' } },
+        { id: 'ki', row: 'か行', hira: 'き', kata: 'キ', romaji: 'ki', origin: '幾（草書）', originType: '草書', strokes: 3, mnemonic: '像鑰匙（key）的形狀，發音「奇」。',
+          word: { jp: 'きっぷ', kana: 'きっぷ', romaji: 'kippu', zh: '車票' },
+          sentence: { jp: 'きっぷを買います。', romaji: 'Kippu o kaimasu.', zh: '我要買車票。' } },
+        { id: 'ku', row: 'か行', hira: 'く', kata: 'ク', romaji: 'ku', origin: '久（草書）', originType: '草書', strokes: 1, mnemonic: '像鳥嘴或小於符號「＜」，發音「哭」。',
+          word: { jp: 'くつ', kana: 'くつ', romaji: 'kutsu', zh: '鞋子' },
+          sentence: { jp: '新しいくつです。', romaji: 'Atarashii kutsu desu.', zh: '這是新鞋子。' } },
+        { id: 'ke', row: 'か行', hira: 'け', kata: 'ケ', romaji: 'ke', origin: '計（草書）', originType: '草書', strokes: 3, mnemonic: '源自「計」字，發音「嘿/開」。',
+          word: { jp: 'けさ', kana: 'けさ', romaji: 'kesa', zh: '今天早上' },
+          sentence: { jp: 'けさは寒いです。', romaji: 'Kesa wa samui desu.', zh: '今天早上很冷。' } },
+        { id: 'ko', row: 'か行', hira: 'こ', kata: 'コ', romaji: 'ko', origin: '己（草書）', originType: '草書', strokes: 2, mnemonic: '像兩個橫槓，發音「摳」。',
+          word: { jp: 'こども', kana: 'こども', romaji: 'kodomo', zh: '小孩' },
+          sentence: { jp: '子どもが笑っています。', romaji: 'Kodomo ga waratte imasu.', zh: '小孩在笑。' } },
+
+        // さ行
+        { id: 'sa', row: 'さ行', hira: 'さ', kata: 'サ', romaji: 'sa', origin: '左（草書）', originType: '草書', strokes: 3, mnemonic: '像剪刀或「左」字，發音「撒」。',
+          word: { jp: 'さくら', kana: 'さくら', romaji: 'sakura', zh: '櫻花' },
+          sentence: { jp: 'さくらがきれいです。', romaji: 'Sakura ga kirei desu.', zh: '櫻花很美。' } },
+        { id: 'shi', row: 'さ行', hira: 'し', kata: 'シ', romaji: 'shi', origin: '之（草書）', originType: '草書', strokes: 1, mnemonic: '像釣魚鉤，發音介於「吸」與「希」。',
+          word: { jp: 'しごと', kana: 'しごと', romaji: 'shigoto', zh: '工作' },
+          sentence: { jp: '仕事が終わりました。', romaji: 'Shigoto ga owarimashita.', zh: '工作結束了。' } },
+        { id: 'su', row: 'さ行', hira: 'す', kata: 'ス', romaji: 'su', origin: '寸（草書）', originType: '草書', strokes: 2, mnemonic: '像溜滑梯，發音「斯」。',
+          word: { jp: 'すし', kana: 'すし', romaji: 'sushi', zh: '壽司' },
+          sentence: { jp: 'すしが大好きです。', romaji: 'Sushi ga daisuki desu.', zh: '我最喜歡壽司。' } },
+        { id: 'se', row: 'さ行', hira: 'せ', kata: 'セ', romaji: 'se', origin: '世（草書）', originType: '草書', strokes: 3, mnemonic: '源自「世」字，發音「些」。',
+          word: { jp: 'せんせい', kana: 'せんせい', romaji: 'sensei', zh: '老師' },
+          sentence: { jp: '先生、質問があります。', romaji: 'Sensei, shitsumon ga arimasu.', zh: '老師，我有問題。' } },
+        { id: 'so', row: 'さ行', hira: 'そ', kata: 'ソ', romaji: 'so', origin: '曾（草書）', originType: '草書', strokes: 1, mnemonic: '一筆畫Z字形，發音「搜」。',
+          word: { jp: 'そら', kana: 'そら', romaji: 'sora', zh: '天空' },
+          sentence: { jp: '空が青いですね。', romaji: 'Sora ga aoi desu ne.', zh: '天空好藍啊。' } },
+
+        // た行
+        { id: 'ta', row: 'た行', hira: 'た', kata: 'タ', romaji: 'ta', origin: '太（草書）', originType: '草書', strokes: 4, mnemonic: '源自「太」字，發音「他」。',
+          word: { jp: 'たまご', kana: 'たまご', romaji: 'tamago', zh: '雞蛋' },
+          sentence: { jp: 'たまごが好きです。', romaji: 'Tamago ga suki desu.', zh: '我喜歡吃蛋。' } },
+        { id: 'chi', row: 'た行', hira: 'ち', kata: 'チ', romaji: 'chi', origin: '知（草書）', originType: '草書', strokes: 2, mnemonic: '像「千」字，發音「七」。',
+          word: { jp: 'ちかてつ', kana: 'ちかてつ', romaji: 'chikatetsu', zh: '地鐵' },
+          sentence: { jp: '地下鉄で行きます。', romaji: 'Chikatetsu de ikimasu.', zh: '我搭地鐵去。' } },
+        { id: 'tsu', row: 'た行', hira: 'つ', kata: 'ツ', romaji: 'tsu', origin: '川（草書）', originType: '草書', strokes: 1, mnemonic: '像海浪捲起，發音「次」。',
+          word: { jp: 'つくえ', kana: 'つくえ', romaji: 'tsukue', zh: '書桌' },
+          sentence: { jp: '机の上に本があります。', romaji: 'Tsukue no ue ni hon ga arimasu.', zh: '書桌上有書。' } },
+        { id: 'te', row: 'た行', hira: 'て', kata: 'テ', romaji: 'te', origin: '天（草書）', originType: '草書', strokes: 1, mnemonic: '像「天」字，發音「貼」。',
+          word: { jp: 'てがみ', kana: 'てがみ', romaji: 'tegami', zh: '信' },
+          sentence: { jp: '手紙を書きました。', romaji: 'Tegami o kakimashita.', zh: '我寫了信。' } },
+        { id: 'to', row: 'た行', hira: 'と', kata: 'ト', romaji: 'to', origin: '止（草書）', originType: '草書', strokes: 2, mnemonic: '像一根刺或「止」，發音「拖」。',
+          word: { jp: 'とけい', kana: 'とけい', romaji: 'tokei', zh: '手錶/時鐘' },
+          sentence: { jp: '時計を見てください。', romaji: 'Tokei o mite kudasai.', zh: '請看一下時鐘。' } },
+
+        // な行
+        { id: 'na', row: 'な行', hira: 'な', kata: 'ナ', romaji: 'na', origin: '奈（草書）', originType: '草書', strokes: 4, mnemonic: '源自「奈」字，發音「那」。',
+          word: { jp: 'なまえ', kana: 'なまえ', romaji: 'namae', zh: '名字' },
+          sentence: { jp: 'お名前は何ですか？', romaji: 'O-namae wa nan desu ka?', zh: '請問您貴姓大名？' } },
+        { id: 'ni', row: 'な行', hira: 'に', kata: 'ニ', romaji: 'ni', origin: '仁（草書）', originType: '草書', strokes: 3, mnemonic: '源自「仁」字，發音「尼」。',
+          word: { jp: 'にく', kana: 'にく', romaji: 'niku', zh: '肉' },
+          sentence: { jp: '肉を焼きます。', romaji: 'Niku o yakimasu.', zh: '烤肉。' } },
+        { id: 'nu', row: 'な行', hira: 'ぬ', kata: 'ヌ', romaji: 'nu', origin: '奴（草書）', originType: '草書', strokes: 2, mnemonic: '源自「奴」字，發音「努」。',
+          word: { jp: 'ぬる', kana: 'ぬる', romaji: 'nuru', zh: '塗抹' },
+          sentence: { jp: 'クリームをぬります。', romaji: 'Kuriimu o nurimasu.', zh: '塗抹乳霜。' } },
+        { id: 'ne', row: 'な行', hira: 'ね', kata: 'ネ', romaji: 'ne', origin: '禰（草書）', originType: '草書', strokes: 2, mnemonic: '像貓咪蜷曲打盹，發音「捏」。',
+          word: { jp: 'ねこ', kana: 'ねこ', romaji: 'neko', zh: '貓' },
+          sentence: { jp: 'ねこが寝ています。', romaji: 'Neko ga nete imasu.', zh: '貓在睡覺。' } },
+        { id: 'no', row: 'な行', hira: 'の', kata: 'ノ', romaji: 'no', origin: '乃（草書）', originType: '草書', strokes: 1, mnemonic: '像「乃」字，也是常用助詞「的」。',
+          word: { jp: 'のみもの', kana: 'のみもの', romaji: 'nomimono', zh: '飲料' },
+          sentence: { jp: '飲み物を買います。', romaji: 'Nomimono o kaimasu.', zh: '去買飲料。' } },
+
+        // は行
+        { id: 'ha', row: 'は行', hira: 'は', kata: 'ハ', romaji: 'ha', origin: '波（草書）', originType: '草書', strokes: 3, mnemonic: '源自「波」字，作助詞時讀 wa。',
+          word: { jp: 'はな', kana: 'はな', romaji: 'hana', zh: '花' },
+          sentence: { jp: '花が咲きました。', romaji: 'Hana ga sakimashita.', zh: '花開了。' } },
+        { id: 'hi', row: 'は行', hira: 'ひ', kata: 'ヒ', romaji: 'hi', origin: '比（草書）', originType: '草書', strokes: 1, mnemonic: '像笑臉的嘴，發音「希」。',
+          word: { jp: 'ひこうき', kana: 'ひこうき', romaji: 'hikouki', zh: '飛機' },
+          sentence: { jp: '飛行機に乗ります。', romaji: 'Hikouki ni norimasu.', zh: '搭飛機。' } },
+        { id: 'fu', row: 'は行', hira: 'ふ', kata: 'フ', romaji: 'fu', origin: '不（草書）', originType: '草書', strokes: 4, mnemonic: '像富士山，雙唇微吹氣發音。',
+          word: { jp: 'ふゆ', kana: 'ふゆ', romaji: 'fuyu', zh: '冬天' },
+          sentence: { jp: '冬は寒いですね。', romaji: 'Fuyu wa samui desu ne.', zh: '冬天好冷啊。' } },
+        { id: 'he', row: 'は行', hira: 'へ', kata: 'ヘ', romaji: 'he', origin: '部（草書）', originType: '草書', strokes: 1, mnemonic: '像登山坡道，發音「黑」。',
+          word: { jp: 'へや', kana: 'へや', romaji: 'heya', zh: '房間' },
+          sentence: { jp: '部屋を片付けます。', romaji: 'Heya o katazukemasu.', zh: '整理房間。' } },
+        { id: 'ho', row: 'は行', hira: 'ほ', kata: 'ホ', romaji: 'ho', origin: '保（草書）', originType: '草書', strokes: 4, mnemonic: '像十字架加一筆，發音「齁」。',
+          word: { jp: 'ほん', kana: 'ほん', romaji: 'hon', zh: '書' },
+          sentence: { jp: '本を読みます。', romaji: 'Hon o yomimasu.', zh: '看書。' } },
+
+        // ま行
+        { id: 'ma', row: 'ま行', hira: 'ま', kata: 'マ', romaji: 'ma', origin: '末（草書）', originType: '草書', strokes: 3, mnemonic: '源自「末」字，發音「媽」。',
+          word: { jp: 'まど', kana: 'まど', romaji: 'mado', zh: '窗戶' },
+          sentence: { jp: '窓を開けてください。', romaji: 'Mado o akete kudasai.', zh: '請打開窗戶。' } },
+        { id: 'mi', row: 'ま行', hira: 'み', kata: 'ミ', romaji: 'mi', origin: '美（草書）', originType: '草書', strokes: 2, mnemonic: '像數字 21，發音「咪」。',
+          word: { jp: 'みず', kana: 'みず', romaji: 'mizu', zh: '水' },
+          sentence: { jp: '水を飲みます。', romaji: 'Mizu o nomimasu.', zh: '喝水。' } },
+        { id: 'mu', row: 'ま行', hira: 'む', kata: 'ム', romaji: 'mu', origin: '武（草書）', originType: '草書', strokes: 3, mnemonic: '像牛叫「哞」，發音「姆」。',
+          word: { jp: 'むすこ', kana: 'むすこ', romaji: 'musuko', zh: '兒子' },
+          sentence: { jp: '息子は小学生です。', romaji: 'Musuko wa shougakusei desu.', zh: '兒子是小學生。' } },
+        { id: 'me', row: 'ま行', hira: 'め', kata: 'メ', romaji: 'me', origin: '女（草書）', originType: '草書', strokes: 2, mnemonic: '源自「女」字，發音「咩」。',
+          word: { jp: 'めがね', kana: 'めがね', romaji: 'megane', zh: '眼鏡' },
+          sentence: { jp: 'めがねをかけます。', romaji: 'Megane o kakemasu.', zh: '戴眼鏡。' } },
+        { id: 'mo', row: 'ま行', hira: 'も', kata: 'モ', romaji: 'mo', origin: '毛（草書）', originType: '草書', strokes: 3, mnemonic: '源自「毛」字，發音「摸」。',
+          word: { jp: 'もの', kana: 'もの', romaji: 'mono', zh: '東西/物品' },
+          sentence: { jp: 'これは何のものですか？', romaji: 'Kore wa nan no mono desu ka?', zh: '這是什麼東西？' } },
+
+        // や行
+        { id: 'ya', row: 'や行', hira: 'や', kata: 'ヤ', romaji: 'ya', origin: '也（草書）', originType: '草書', strokes: 3, mnemonic: '源自「也」字，發音「呀」。',
+          word: { jp: 'やま', kana: 'やま', romaji: 'yama', zh: '山' },
+          sentence: { jp: '山に登ります。', romaji: 'Yama ni noborimasu.', zh: '去爬山。' } },
+        { id: 'yu', row: 'や行', hira: 'ゆ', kata: 'ユ', romaji: 'yu', origin: '由（草書）', originType: '草書', strokes: 2, mnemonic: '源自「由」字，發音「優」。',
+          word: { jp: 'ゆき', kana: 'ゆき', romaji: 'yuki', zh: '雪' },
+          sentence: { jp: '雪が降っています。', romaji: 'Yuki ga futte imasu.', zh: '正在下雪。' } },
+        { id: 'yo', row: 'や行', hira: 'よ', kata: 'ヨ', romaji: 'yo', origin: '與（草書）', originType: '草書', strokes: 2, mnemonic: '源自「與」字，發音「唷」。',
+          word: { jp: 'よる', kana: 'よる', romaji: 'yoru', zh: '晚上' },
+          sentence: { jp: '夜は静かです。', romaji: 'Yoru wa shizuka desu.', zh: '晚上很安靜。' } },
+
+        // ら行
+        { id: 'ra', row: 'ら行', hira: 'ら', kata: 'ラ', romaji: 'ra', origin: '良（草書）', originType: '草書', strokes: 2, mnemonic: '舌尖輕彈一下，發音介於 l 與 r。',
+          word: { jp: 'らいしゅう', kana: 'らいしゅう', romaji: 'raishuu', zh: '下週' },
+          sentence: { jp: '来週、会いましょう。', romaji: 'Raishuu, aimashou.', zh: '下週見吧。' } },
+        { id: 'ri', row: 'ら行', hira: 'り', kata: 'リ', romaji: 'ri', origin: '利（草書）', originType: '草書', strokes: 2, mnemonic: '像「利」的立刀旁，發音「力」。',
+          word: { jp: 'りんご', kana: 'りんご', romaji: 'ringo', zh: '蘋果' },
+          sentence: { jp: 'りんごを半分ください。', romaji: 'Ringo o hanbun kudasai.', zh: '請給我半顆蘋果。' } },
+        { id: 'ru', row: 'ら行', hira: 'る', kata: 'ル', romaji: 'ru', origin: '留（草書）', originType: '草書', strokes: 1, mnemonic: '像打結的尾巴，發音「嚕」。',
+          word: { jp: 'るす', kana: 'るす', romaji: 'rusu', zh: '不在家' },
+          sentence: { jp: '今、留守です。', romaji: 'Ima, rusu desu.', zh: '現在不在家。' } },
+        { id: 're', row: 'ら行', hira: 'れ', kata: 'レ', romaji: 're', origin: '禮（草書）', originType: '草書', strokes: 1, mnemonic: '源自「禮」字，發音「雷」。',
+          word: { jp: 'れいぞうこ', kana: 'れいぞうこ', romaji: 'reizouko', zh: '冰箱' },
+          sentence: { jp: '冷蔵庫に入れてね。', romaji: 'Reizouko ni irete ne.', zh: '放進冰箱喔。' } },
+        { id: 'ro', row: 'ら行', hira: 'ろ', kata: 'ロ', romaji: 'ro', origin: '呂（草書）', originType: '草書', strokes: 1, mnemonic: '像「呂」字的一半，發音「囉」。',
+          word: { jp: 'ろく', kana: 'ろく', romaji: 'roku', zh: '六' },
+          sentence: { jp: '六時に起きます。', romaji: 'Rokuji ni okimasu.', zh: '六點起床。' } },
+
+        // わ行
+        { id: 'wa', row: 'わ行', hira: 'わ', kata: 'ワ', romaji: 'wa', origin: '和（草書）', originType: '草書', strokes: 2, mnemonic: '源自「和」字，發音「蛙」。',
+          word: { jp: 'わたし', kana: 'わたし', romaji: 'watashi', zh: '我' },
+          sentence: { jp: '私は台湾人です。', romaji: 'Watashi wa Taiwanjin desu.', zh: '我是台灣人。' } },
+        { id: 'wo', row: 'わ行', hira: 'を', kata: 'ヲ', romaji: 'wo (o)', origin: '遠（草書）', originType: '草書', strokes: 3, mnemonic: '主要作受詞助詞，發音同「お」。',
+          word: { jp: 'ごはんをたべる', kana: 'ごはんをたべる', romaji: 'gohan o taberu', zh: '吃飯' },
+          sentence: { jp: 'パンを食べます。', romaji: 'Pan o tabemasu.', zh: '吃麵包。' } },
+        { id: 'n', row: 'わ行', hira: 'ん', kata: 'ン', romaji: 'n', origin: '無（草書）', originType: '草書', strokes: 1, mnemonic: '撥音，佔一拍，依後面音變鼻音。',
+          word: { jp: 'ばんごはん', kana: 'ばんごはん', romaji: 'bangohan', zh: '晚餐' },
+          sentence: { jp: '晩ごはんは何ですか？', romaji: 'Bangohan wa nan desu ka?', zh: '晚餐吃什麼？' } },
+      ],
+
+      dakuon: [
+        // が行
+        { id: 'ga', row: 'が行', hira: 'が', kata: 'ガ', romaji: 'ga', mnemonic: 'か＋濁點「゛」，聲帶震動。',
+          word: { jp: 'がっこう', kana: 'がっこう', romaji: 'gakkou', zh: '學校' },
+          sentence: { jp: '学校へ行きます。', romaji: 'Gakkou e ikimasu.', zh: '去學校。' } },
+        { id: 'gi', row: 'が行', hira: 'ぎ', kata: 'ギ', romaji: 'gi', mnemonic: 'き＋濁點「゛」。',
+          word: { jp: 'ぎんこう', kana: 'ぎんこう', romaji: 'ginkou', zh: '銀行' },
+          sentence: { jp: '銀行は閉まりました。', romaji: 'Ginkou wa shimarimashita.', zh: '銀行關門了。' } },
+        { id: 'gu', row: 'が行', hira: 'ぐ', kata: 'グ', romaji: 'gu', mnemonic: 'く＋濁點「゛」。',
+          word: { jp: 'ぐあい', kana: 'ぐあい', romaji: 'guai', zh: '身體狀況' },
+          sentence: { jp: 'ぐあいが悪いです。', romaji: 'Guai ga warui desu.', zh: '身體不舒服。' } },
+        { id: 'ge', row: 'が行', hira: 'げ', kata: 'ゲ', romaji: 'ge', mnemonic: 'け＋濁點「゛」。',
+          word: { jp: 'げんき', kana: 'げんき', romaji: 'genki', zh: '精神好/健康' },
+          sentence: { jp: 'お元気ですか？', romaji: 'O-genki desu ka?', zh: '你最近好嗎？' } },
+        { id: 'go', row: 'が行', hira: 'ご', kata: 'ゴ', romaji: 'go', mnemonic: 'こ＋濁點「゛」。',
+          word: { jp: 'ごはん', kana: 'ごはん', romaji: 'gohan', zh: '米飯/餐' },
+          sentence: { jp: 'ごはんできたよ！', romaji: 'Gohan dekita yo!', zh: '飯做好囉！' } },
+
+        // ざ行
+        { id: 'za', row: 'ざ行', hira: 'ざ', kata: 'ザ', romaji: 'za', mnemonic: 'さ＋濁點「゛」。',
+          word: { jp: 'ざっし', kana: 'ざっし', romaji: 'zasshi', zh: '雜誌' },
+          sentence: { jp: '雑誌を読みます。', romaji: 'Zasshi o yomimasu.', zh: '看雜誌。' } },
+        { id: 'ji', row: 'ざ行', hira: 'じ', kata: 'ジ', romaji: 'ji', mnemonic: 'し＋濁點「゛」，發音「吉」。',
+          word: { jp: 'じかん', kana: 'じかん', romaji: 'jikan', zh: '時間' },
+          sentence: { jp: '時間がありますか？', romaji: 'Jikan ga arimasu ka?', zh: '你有時間嗎？' } },
+        { id: 'zu', row: 'ざ行', hira: 'ず', kata: 'ズ', romaji: 'zu', mnemonic: 'す＋濁點「゛」。',
+          word: { jp: 'ずっと', kana: 'ずっと', romaji: 'zutto', zh: '一直' },
+          sentence: { jp: 'ずっと待っていました。', romaji: 'Zutto matte imashita.', zh: '我一直都在等。' } },
+        { id: 'ze', row: 'ざ行', hira: 'ぜ', kata: 'ゼ', romaji: 'ze', mnemonic: 'せ＋濁點「゛」。',
+          word: { jp: 'ぜんぶ', kana: 'ぜんぶ', romaji: 'zenbu', zh: '全部' },
+          sentence: { jp: '全部食べました。', romaji: 'Zenbu tabemashita.', zh: '全部吃完了。' } },
+        { id: 'zo', row: 'ざ行', hira: 'ぞ', kata: 'ゾ', romaji: 'zo', mnemonic: 'そ＋濁點「゛」。',
+          word: { jp: 'ぞう', kana: 'ぞう', romaji: 'zou', zh: '大象' },
+          sentence: { jp: 'ぞうが大きいです。', romaji: 'Zou ga ookii desu.', zh: '大象很大。' } },
+
+        // だ行
+        { id: 'da', row: 'だ行', hira: 'だ', kata: 'ダ', romaji: 'da', mnemonic: 'た＋濁點「゛」。',
+          word: { jp: 'だいじょうぶ', kana: 'だいじょうぶ', romaji: 'daijoubu', zh: '沒問題' },
+          sentence: { jp: '大丈夫ですよ。', romaji: 'Daijoubu desu yo.', zh: '沒問題喔。' } },
+        { id: 'di', row: 'だ行', hira: 'ぢ', kata: 'ヂ', romaji: 'ji (di)', mnemonic: 'ち＋濁點「゛」，發音多同じ。',
+          word: { jp: 'はなぢ', kana: 'はなぢ', romaji: 'hanaji', zh: '流鼻血' },
+          sentence: { jp: '鼻血が出ました。', romaji: 'Hanaji ga demashita.', zh: '流鼻血了。' } },
+        { id: 'du', row: 'だ行', hira: 'づ', kata: 'ヅ', romaji: 'zu (du)', mnemonic: 'つ＋濁點「゛」，發音多同ず。',
+          word: { jp: 'つづく', kana: 'つづく', romaji: 'tsuzuku', zh: '繼續' },
+          sentence: { jp: 'また来週つづきます。', romaji: 'Mata raishuu tsuzukimasu.', zh: '下週繼續。' } },
+        { id: 'de', row: 'だ行', hira: 'で', kata: 'デ', romaji: 'de', mnemonic: 'て＋濁點「゛」。',
+          word: { jp: 'でんしゃ', kana: 'でんしゃ', romaji: 'densha', zh: '電車' },
+          sentence: { jp: '電車が遅れています。', romaji: 'Densha ga okurete imasu.', zh: '電車誤點了。' } },
+        { id: 'do', row: 'だ行', hira: 'ど', kata: 'ド', romaji: 'do', mnemonic: 'と＋濁點「゛」。',
+          word: { jp: 'どこ', kana: 'どこ', romaji: 'doko', zh: '哪裡' },
+          sentence: { jp: 'トイレはどこですか？', romaji: 'Toire wa doko desu ka?', zh: '廁所在哪裡？' } },
+
+        // ば行
+        { id: 'ba', row: 'ば行', hira: 'ば', kata: 'バ', romaji: 'ba', mnemonic: 'は＋濁點「゛」。',
+          word: { jp: 'ばしょ', kana: 'ばしょ', romaji: 'basho', zh: '場所' },
+          sentence: { jp: '場所を教えてください。', romaji: 'Basho o oshiete kudasai.', zh: '請告訴我地點。' } },
+        { id: 'bi', row: 'ば行', hira: 'び', kata: 'ビ', romaji: 'bi', mnemonic: 'ひ＋濁點「゛」。',
+          word: { jp: 'びょういん', kana: 'びょういん', romaji: 'byouin', zh: '醫院' },
+          sentence: { jp: '病院へ行きます。', romaji: 'Byouin e ikimasu.', zh: '去醫院。' } },
+        { id: 'bu', row: 'ば行', hira: 'ぶ', kata: 'ブ', romaji: 'bu', mnemonic: 'ふ＋濁點「゛」。',
+          word: { jp: 'ぶたにく', kana: 'ぶたにく', romaji: 'butaniku', zh: '豬肉' },
+          sentence: { jp: '豚肉を買います。', romaji: 'Butaniku o kaimasu.', zh: '買豬肉。' } },
+        { id: 'be', row: 'ば行', hira: 'べ', kata: 'ベ', romaji: 'be', mnemonic: 'へ＋濁點「゛」。',
+          word: { jp: 'べんり', kana: 'べんり', romaji: 'benri', zh: '方便' },
+          sentence: { jp: 'とても便利です。', romaji: 'Totemo benri desu.', zh: '非常方便。' } },
+        { id: 'bo', row: 'ば行', hira: 'ぼ', kata: 'ボ', romaji: 'bo', mnemonic: 'ほ＋濁點「゛」。',
+          word: { jp: 'ぼうし', kana: 'ぼうし', romaji: 'boushi', zh: '帽子' },
+          sentence: { jp: '帽子をかぶります。', romaji: 'Boushi o kaburimasu.', zh: '戴帽子。' } },
+
+        // ぱ行（半濁音）
+        { id: 'pa', row: 'ぱ行', hira: 'ぱ', kata: 'パ', romaji: 'pa', mnemonic: 'は＋半濁點「゜」。',
+          word: { jp: 'ぱん', kana: 'ぱん', romaji: 'pan', zh: '麵包' },
+          sentence: { jp: 'パンが好きです。', romaji: 'Pan ga suki desu.', zh: '我喜歡吃麵包。' } },
+        { id: 'pi', row: 'ぱ行', hira: 'ぴ', kata: 'ピ', romaji: 'pi', mnemonic: 'ひ＋半濁點「゜」。',
+          word: { jp: 'ぴかぴか', kana: 'ぴかぴか', romaji: 'pikapika', zh: '閃閃發亮' },
+          sentence: { jp: '靴がピカピカです。', romaji: 'Kutsu ga pikapika desu.', zh: '鞋子亮晶晶。' } },
+        { id: 'pu', row: 'ぱ行', hira: 'ぷ', kata: 'プ', romaji: 'pu', mnemonic: 'ふ＋半濁點「゜」。',
+          word: { jp: 'ぷれぜんと', kana: 'ぷれぜんと', romaji: 'purezento', zh: '禮物' },
+          sentence: { jp: 'プレゼントありがとう。', romaji: 'Purezento arigatou.', zh: '謝謝你的禮物。' } },
+        { id: 'pe', row: 'ぱ行', hira: 'ぺ', kata: 'ペ', romaji: 'pe', mnemonic: 'へ＋半濁點「゜」。',
+          word: { jp: 'ぺん', kana: 'ぺん', romaji: 'pen', zh: '筆' },
+          sentence: { jp: 'ペンを貸してください。', romaji: 'Pen o kashite kudasai.', zh: '請借我筆。' } },
+        { id: 'po', row: 'ぱ行', hira: 'ぽ', kata: 'ポ', romaji: 'po', mnemonic: 'ほ＋半濁點「゜」。',
+          word: { jp: 'ぽすと', kana: 'ぽすと', romaji: 'posuto', zh: '郵筒' },
+          sentence: { jp: 'ポストに投函します。', romaji: 'Posuto ni toukan shimasu.', zh: '投進郵筒。' } },
+      ],
+
+      yoon: [
+        { id: 'kya', row: 'きゃ行', hira: 'きゃ', kata: 'キャ', romaji: 'kya', mnemonic: 'き＋ゃ，合成一拍。',
+          word: { jp: 'きゃく', kana: 'きゃく', romaji: 'kyaku', zh: '客人' },
+          sentence: { jp: 'お客さんが来ました。', romaji: 'O-kyakusan ga kimashita.', zh: '客人來了。' } },
+        { id: 'kyu', row: 'きゃ行', hira: 'きゅ', kata: 'キュ', romaji: 'kyu', mnemonic: 'き＋ゅ。',
+          word: { jp: 'きゅうけい', kana: 'きゅうけい', romaji: 'kyuukei', zh: '休息' },
+          sentence: { jp: '少し休憩しましょう。', romaji: 'Sukoshi kyuukei shimashou.', zh: '休息一下吧。' } },
+        { id: 'kyo', row: 'きゃ行', hira: 'きょ', kata: 'キョ', romaji: 'kyo', mnemonic: 'き＋ょ。',
+          word: { jp: 'きょう', kana: 'きょう', romaji: 'kyou', zh: '今天' },
+          sentence: { jp: '今日はいい天気です。', romaji: 'Kyou wa ii tenki desu.', zh: '今天天氣很好。' } },
+
+        { id: 'sha', row: 'しゃ行', hira: 'しゃ', kata: 'シャ', romaji: 'sha', mnemonic: 'し＋ゃ。',
+          word: { jp: 'しゃしん', kana: 'しゃしん', romaji: 'shashin', zh: '照片' },
+          sentence: { jp: '写真を撮ってもいいですか？', romaji: 'Shashin o tottemo ii desu ka?', zh: '可以拍照嗎？' } },
+        { id: 'shu', row: 'しゃ行', hira: 'しゅ', kata: 'シュ', romaji: 'shu', mnemonic: 'し＋ゅ。',
+          word: { jp: 'しゅくだい', kana: 'しゅくだい', romaji: 'shukudai', zh: '作業' },
+          sentence: { jp: '宿題が終わりました。', romaji: 'Shukudai ga owarimashita.', zh: '作業寫完了。' } },
+        { id: 'sho', row: 'しゃ行', hira: 'しょ', kata: 'ショ', romaji: 'sho', mnemonic: 'し＋ょ。',
+          word: { jp: 'しょくじ', kana: 'しょくじ', romaji: 'shokuji', zh: '用餐' },
+          sentence: { jp: '一緒に食事しましょう。', romaji: 'Issho ni shokuji shimashou.', zh: '一起吃飯吧。' } },
+
+        { id: 'cha', row: 'ちゃ行', hira: 'ちゃ', kata: 'チャ', romaji: 'cha', mnemonic: 'ち＋ゃ。',
+          word: { jp: 'ちゃいろ', kana: 'ちゃいろ', romaji: 'chairo', zh: '咖啡色' },
+          sentence: { jp: '茶色のコートです。', romaji: 'Chairo no kooto desu.', zh: '這是咖啡色大衣。' } },
+        { id: 'chu', row: 'ちゃ行', hira: 'ちゅ', kata: 'チュ', romaji: 'chu', mnemonic: 'ち＋ゅ。',
+          word: { jp: 'ちゅうもん', kana: 'ちゅうもん', romaji: 'chuumon', zh: '點餐' },
+          sentence: { jp: '注文をお願いします。', romaji: 'Chuumon o onegaishimasu.', zh: '麻煩點餐。' } },
+        { id: 'cho', row: 'ちゃ行', hira: 'ちょ', kata: 'チョ', romaji: 'cho', mnemonic: 'ち＋ょ。',
+          word: { jp: 'ちょっと', kana: 'ちょっと', romaji: 'chotto', zh: '一下/稍微' },
+          sentence: { jp: 'ちょっと待ってください。', romaji: 'Chotto matte kudasai.', zh: '請稍等一下。' } },
+
+        { id: 'nya', row: 'にゃ行', hira: 'にゃ', kata: 'ニャ', romaji: 'nya', mnemonic: 'に＋ゃ。',
+          word: { jp: 'にゃんこ', kana: 'にゃんこ', romaji: 'nyanko', zh: '貓咪（口語）' },
+          sentence: { jp: 'にゃんこがかわいい。', romaji: 'Nyanko ga kawaii.', zh: '貓咪好可愛。' } },
+        { id: 'nyu', row: 'にゃ行', hira: 'にゅ', kata: 'ニュ', romaji: 'nyu', mnemonic: 'に＋ゅ。',
+          word: { jp: 'にゅうす', kana: 'にゅうす', romaji: 'nyuusu', zh: '新聞' },
+          sentence: { jp: 'ニュースを見ます。', romaji: 'Nyuusu o mimasu.', zh: '看新聞。' } },
+        { id: 'nyo', row: 'にゃ行', hira: 'にょ', kata: 'ニョ', romaji: 'nyo', mnemonic: 'に＋ょ。',
+          word: { jp: 'にょにん', kana: 'にょにん', romaji: 'nyonin', zh: '女子（書面）' },
+          sentence: { jp: '平安時代の女人の絵。', romaji: 'Heian jidai no nyonin no e.', zh: '平安時代女子的畫。' } },
+
+        { id: 'hya', row: 'ひゃ行', hira: 'ひゃ', kata: 'ヒャ', romaji: 'hya', mnemonic: 'ひ＋ゃ。',
+          word: { jp: 'ひゃく', kana: 'ひゃく', romaji: 'hyaku', zh: '一百' },
+          sentence: { jp: '百円かかります。', romaji: 'Hyaku-en kakarimasu.', zh: '要一百日圓。' } },
+        { id: 'hyu', row: 'ひゃ行', hira: 'ひゅ', kata: 'ヒュ', romaji: 'hyu', mnemonic: 'ひ＋ゅ。',
+          word: { jp: 'ひゅうまん', kana: 'ひゅうまん', romaji: 'hyuuman', zh: '人類' },
+          sentence: { jp: 'ヒューマンエラーを防ぐ。', romaji: 'Hyuuman eraa o fusegu.', zh: '防範人為疏失。' } },
+        { id: 'hyo', row: 'ひゃ行', hira: 'ひょ', kata: 'ヒョ', romaji: 'hyo', mnemonic: 'ひ＋ょ。',
+          word: { jp: 'ひょうばん', kana: 'ひょうばん', romaji: 'hyouban', zh: '評價/口碑' },
+          sentence: { jp: '評判がいい店です。', romaji: 'Hyouban ga ii mise desu.', zh: '這是口碑很好的店。' } },
+
+        { id: 'mya', row: 'みゃ行', hira: 'みゃ', kata: 'ミャ', romaji: 'mya', mnemonic: 'み＋ゃ。',
+          word: { jp: 'みゃく', kana: 'みゃく', romaji: 'myaku', zh: '脈搏' },
+          sentence: { jp: '脈を測ります。', romaji: 'Myaku o hakarimasu.', zh: '量脈搏。' } },
+        { id: 'myu', row: 'みゃ行', hira: 'みゅ', kata: 'ミュ', romaji: 'myu', mnemonic: 'み＋ゅ。',
+          word: { jp: 'みゅーじっく', kana: 'みゅーじっく', romaji: 'myuujikku', zh: '音樂' },
+          sentence: { jp: 'ミュージックを聴く。', romaji: 'Myuujikku o kiku.', zh: '聽音樂。' } },
+        { id: 'myo', row: 'みゃ行', hira: 'みょ', kata: 'ミョ', romaji: 'myo', mnemonic: 'み＋ょ。',
+          word: { jp: 'みょうにち', kana: 'みょうにち', romaji: 'myounichi', zh: '明日（較正式）' },
+          sentence: { jp: '明日の予定を確認する。', romaji: 'Myounichi no yotei o kakunin suru.', zh: '確認明天的行程。' } },
+
+        { id: 'rya', row: 'りゃ行', hira: 'りゃ', kata: 'リャ', romaji: 'rya', mnemonic: 'り＋ゃ。',
+          word: { jp: 'りょうり', kana: 'りょうり', romaji: 'ryouri', zh: '料理' },
+          sentence: { jp: '日本料理が好きです。', romaji: 'Nihon ryouri ga suki desu.', zh: '我喜歡日本料理。' } },
+        { id: 'ryu', row: 'りゃ行', hira: 'りゅ', kata: 'リュ', romaji: 'ryu', mnemonic: 'り＋ゅ。',
+          word: { jp: 'りゅうがく', kana: 'りゅうがく', romaji: 'ryuugaku', zh: '留學' },
+          sentence: { jp: '日本へ留学したいです。', romaji: 'Nihon e ryuugaku shitai desu.', zh: '我想去日本留學。' } },
+        { id: 'ryo', row: 'りゃ行', hira: 'りょ', kata: 'リョ', romaji: 'ryo', mnemonic: 'り＋ょ。',
+          word: { jp: 'りょこう', kana: 'りょこう', romaji: 'ryokou', zh: '旅行' },
+          sentence: { jp: '旅行を楽しみにしてます。', romaji: 'Ryokou o tanoshimi ni shitemasu.', zh: '很期待旅行。' } },
+
+        { id: 'gya', row: 'ぎゃ行', hira: 'ぎゃ', kata: 'ギャ', romaji: 'gya', mnemonic: 'ぎ＋ゃ。',
+          word: { jp: 'ぎゃく', kana: 'ぎゃく', romaji: 'gyaku', zh: '相反' },
+          sentence: { jp: '逆方向でした。', romaji: 'Gyaku houkou deshita.', zh: '方向反了。' } },
+        { id: 'gyu', row: 'ぎゃ行', hira: 'ぎゅ', kata: 'ギュ', romaji: 'gyu', mnemonic: 'ぎ＋ゅ。',
+          word: { jp: 'ぎゅうにく', kana: 'ぎゅうにく', romaji: 'gyuuniku', zh: '牛肉' },
+          sentence: { jp: '牛肉丼をください。', romaji: 'Gyuunikudon o kudasai.', zh: '請給我牛肉丼。' } },
+        { id: 'gyo', row: 'ぎゃ行', hira: 'ぎょ', kata: 'ギョ', romaji: 'gyo', mnemonic: 'ぎ＋ょ。',
+          word: { jp: 'ぎょうざ', kana: 'ぎょうざ', romaji: 'gyouza', zh: '煎餃' },
+          sentence: { jp: 'ぎょうざを一人前。', romaji: 'Gyouza o ichininmae.', zh: '一份煎餃。' } },
+
+        { id: 'ja', row: 'じゃ行', hira: 'じゃ', kata: 'ジャ', romaji: 'ja', mnemonic: 'じ＋ゃ。',
+          word: { jp: 'じゃ、またね', kana: 'じゃ、またね', romaji: 'ja, mata ne', zh: '那，待會見' },
+          sentence: { jp: 'じゃ、また明日ね！', romaji: 'Ja, mata ashita ne!', zh: '那明天見囉！' } },
+        { id: 'ju', row: 'じゃ行', hira: 'じゅ', kata: 'ジュ', romaji: 'ju', mnemonic: 'じ＋ゅ。',
+          word: { jp: 'じゅうしょ', kana: 'じゅうしょ', romaji: 'juusho', zh: '地址' },
+          sentence: { jp: '住所を書いてください。', romaji: 'Juusho o kaite kudasai.', zh: '請寫下地址。' } },
+        { id: 'jo', row: 'じゃ行', hira: 'じょ', kata: 'ジョ', romaji: 'jo', mnemonic: 'じ＋ょ。',
+          word: { jp: 'じょうず', kana: 'じょうず', romaji: 'jouzu', zh: '擅長/厲害' },
+          sentence: { jp: '日本語が上手ですね。', romaji: 'Nihongo ga jouzu desu ne.', zh: '你的日文真好。' } },
+
+        { id: 'bya', row: 'びゃ行', hira: 'びゃ', kata: 'ビャ', romaji: 'bya', mnemonic: 'び＋ゃ。',
+          word: { jp: 'びゃくや', kana: 'びゃくや', romaji: 'byakuya', zh: '永晝' },
+          sentence: { jp: '夏は白夜になります。', romaji: 'Natsu wa byakuya ni narimasu.', zh: '夏天會變成永晝。' } },
+        { id: 'byu', row: 'びゃ行', hira: 'びゅ', kata: 'ビュ', romaji: 'byu', mnemonic: 'び＋ゅ。',
+          word: { jp: 'びゅー', kana: 'びゅー', romaji: 'byuu', zh: '景觀/視野' },
+          sentence: { jp: 'ビューがいいホテル。', romaji: 'Byuu ga ii hoteru.', zh: '景觀很好的飯店。' } },
+        { id: 'byo', row: 'びゃ行', hira: 'びょ', kata: 'ビョ', romaji: 'byo', mnemonic: 'び＋ょ。',
+          word: { jp: 'びょうき', kana: 'びょうき', romaji: 'byouki', zh: '生病' },
+          sentence: { jp: '病気にならないでね。', romaji: 'Byouki ni naranai de ne.', zh: '不要生病喔。' } },
+
+        { id: 'pya', row: 'ぴゃ行', hira: 'ぴゃ', kata: 'ピャ', romaji: 'pya', mnemonic: 'ぴ＋ゃ。',
+          word: { jp: 'ぴゃっ', kana: 'ぴゃっ', romaji: 'pya', zh: '驚呼擬聲' },
+          sentence: { jp: 'ぴゃっと驚いた。', romaji: 'Pyatto odoroita.', zh: '嚇了一跳。' } },
+        { id: 'pyu', row: 'ぴゃ行', hira: 'ぴゅ', kata: 'ピュ', romaji: 'pyu', mnemonic: 'ぴ＋ゅ。',
+          word: { jp: 'ぴゅあ', kana: 'ぴゅあ', romaji: 'pyua', zh: '純淨的' },
+          sentence: { jp: 'ピュアな気持ち。', romaji: 'Pyua na kimochi.', zh: '純淨的心情。' } },
+        { id: 'pyo', row: 'ぴゃ行', hira: 'ぴょ', kata: 'ピョ', romaji: 'pyo', mnemonic: 'ぴ＋ょ。',
+          word: { jp: 'ぴょんぴょん', kana: 'ぴょんぴょん', romaji: 'pyonpyon', zh: '活蹦亂跳' },
+          sentence: { jp: 'うさぎがぴょんぴょん跳ねる。', romaji: 'Usagi ga pyonpyon haneru.', zh: '兔子蹦蹦跳。' } },
+      ],
+    };
+
+    const PHRASE_TEMPLATES = [
+      { jp: '〜をください。', romaji: '~ o kudasai.', zh: '請給我〜（點餐、購物萬用）' },
+      { jp: '〜はどこですか？', romaji: '~ wa doko desu ka?', zh: '請問〜在哪裡？（問路）' },
+      { jp: '〜てもいいですか？', romaji: '~ temo ii desu ka?', zh: '我可以〜嗎？（請求許可）' },
+      { jp: 'ちょっと待ってください。', romaji: 'Chotto matte kudasai.', zh: '請稍等一下。' },
+    ];
+
+    // =========================================================================
+    // 2. 狀態管理與持久化
+    // =========================================================================
+    const state = {
+      script: 'hira', // 'hira' | 'kata'
+      group: 'seion', // 'seion' | 'dakuon' | 'yoon'
+      search: '',
+      showRomaji: true,
+      selectedId: 'a',
+      mastered: JSON.parse(localStorage.getItem('kana_mastered') || '[]'),
+      quiz: { current: null, score: 0, index: 1, answered: false },
+    };
+
+    function allKanaList() {
+      return [...KANA_DATA.seion, ...KANA_DATA.dakuon, ...KANA_DATA.yoon];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // 3. Web Speech API 日語朗讀
+    // =========================================================================
+    function speakJP(text, buttonEl = null) {
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音朗讀，請參考羅馬拼音。');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ja-JP';
+      utter.rate = 0.92;
+
+      const voices = window.speechSynthesis.getVoices();
+      const jpVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ja'));
+      if (jpVoice) utter.voice = jpVoice;
+
+      if (buttonEl) buttonEl.classList.add('speaking-pulse');
+      utter.onend = () => buttonEl && buttonEl.classList.remove('speaking-pulse');
+      utter.onerror = () => buttonEl && buttonEl.classList.remove('speaking-pulse');
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function updateVoiceStatus() {
+      const el = document.getElementById('voiceStatus');
+      if (!('speechSynthesis' in window)) {
+        el.textContent = '語音：不支援';
+        return;
+      }
+      const voices = window.speechSynthesis.getVoices();
+      const hasJP = voices.some((v) => v.lang && v.lang.toLowerCase().startsWith('ja'));
+      el.textContent = hasJP ? '語音：日語 TTS 已就緒' : '語音：使用系統預設朗讀';
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = updateVoiceStatus;
+    }
+
+    // =========================================================================
+    // 3b. 漢字／草書淵源與 SVG 筆順動畫輔助
+    // =========================================================================
+    const BASE_ORIGIN_MAP = {
+      a: { origin: '安（草書）', originType: '草書', strokes: 3 },
+      i: { origin: '以（草書）', originType: '草書', strokes: 2 },
+      u: { origin: '宇（草書）', originType: '草書', strokes: 2 },
+      e: { origin: '衣（草書）', originType: '草書', strokes: 2 },
+      o: { origin: '於（草書）', originType: '草書', strokes: 3 },
+      ka: { origin: '加（草書）', originType: '草書', strokes: 3 },
+      ki: { origin: '幾（草書）', originType: '草書', strokes: 3 },
+      ku: { origin: '久（草書）', originType: '草書', strokes: 1 },
+      ke: { origin: '計（草書）', originType: '草書', strokes: 3 },
+      ko: { origin: '己（草書）', originType: '草書', strokes: 2 },
+      sa: { origin: '左（草書）', originType: '草書', strokes: 3 },
+      shi: { origin: '之（草書）', originType: '草書', strokes: 1 },
+      su: { origin: '寸（草書）', originType: '草書', strokes: 2 },
+      se: { origin: '世（草書）', originType: '草書', strokes: 3 },
+      so: { origin: '曾（草書）', originType: '草書', strokes: 1 },
+      ta: { origin: '太（草書）', originType: '草書', strokes: 4 },
+      chi: { origin: '知（草書）', originType: '草書', strokes: 2 },
+      tsu: { origin: '川（草書）', originType: '草書', strokes: 1 },
+      te: { origin: '天（草書）', originType: '草書', strokes: 1 },
+      to: { origin: '止（草書）', originType: '草書', strokes: 2 },
+      na: { origin: '奈（草書）', originType: '草書', strokes: 4 },
+      ni: { origin: '仁（草書）', originType: '草書', strokes: 3 },
+      nu: { origin: '奴（草書）', originType: '草書', strokes: 2 },
+      ne: { origin: '禰（草書）', originType: '草書', strokes: 2 },
+      no: { origin: '乃（草書）', originType: '草書', strokes: 1 },
+      ha: { origin: '波（草書）', originType: '草書', strokes: 3 },
+      hi: { origin: '比（草書）', originType: '草書', strokes: 1 },
+      fu: { origin: '不（草書）', originType: '草書', strokes: 4 },
+      he: { origin: '部（草書）', originType: '草書', strokes: 1 },
+      ho: { origin: '保（草書）', originType: '草書', strokes: 4 },
+      ma: { origin: '末（草書）', originType: '草書', strokes: 3 },
+      mi: { origin: '美（草書）', originType: '草書', strokes: 2 },
+      mu: { origin: '武（草書）', originType: '草書', strokes: 3 },
+      me: { origin: '女（草書）', originType: '草書', strokes: 2 },
+      mo: { origin: '毛（草書）', originType: '草書', strokes: 3 },
+      ya: { origin: '也（草書）', originType: '草書', strokes: 3 },
+      yu: { origin: '由（草書）', originType: '草書', strokes: 2 },
+      yo: { origin: '與（草書）', originType: '草書', strokes: 2 },
+      ra: { origin: '良（草書）', originType: '草書', strokes: 2 },
+      ri: { origin: '利（草書）', originType: '草書', strokes: 2 },
+      ru: { origin: '留（草書）', originType: '草書', strokes: 1 },
+      re: { origin: '禮（草書）', originType: '草書', strokes: 1 },
+      ro: { origin: '呂（草書）', originType: '草書', strokes: 1 },
+      wa: { origin: '和（草書）', originType: '草書', strokes: 2 },
+      wo: { origin: '遠（草書）', originType: '草書', strokes: 3 },
+      n: { origin: '無（草書）', originType: '草書', strokes: 1 },
+    };
+
+    function getOriginInfo(item) {
+      if (item.origin) {
+        return { origin: item.origin, originType: item.originType || '草書', strokes: item.strokes || 2 };
+      }
+      const baseKey = item.id.replace(/^(gy|j|by|py)/, (m) => {
+        if (m === 'gy') return 'gi';
+        if (m === 'j') return 'ji';
+        if (m === 'by') return 'bi';
+        if (m === 'py') return 'pi';
+        return m;
+      });
+      const base = BASE_ORIGIN_MAP[baseKey] || BASE_ORIGIN_MAP[item.id[0]] || { origin: '漢字衍生', originType: '組合', strokes: 3 };
+      const mark = item.id.startsWith('p') ? '半濁音゜' : '濁音゛';
+      return {
+        origin: `${base.origin} + ${mark}`,
+        originType: state.group === 'yoon' ? '拗音組合' : '濁/半濁衍生',
+        strokes: base.strokes + (state.group === 'yoon' ? 2 : 1),
+      };
+    }
+
+    function buildStrokePaths(char, count) {
+      const n = Math.max(1, Math.min(4, count || 2));
+      const presets = [
+        'M 28 32 Q 72 24 88 38',
+        'M 64 22 C 58 55 44 82 28 96',
+        'M 26 62 C 52 54 84 62 94 84',
+        'M 78 44 C 60 66 42 84 22 94',
+      ];
+      return Array.from({ length: n }, (_, i) => {
+        const d = presets[i % presets.length];
+        const delay = (i * 0.55).toFixed(2);
+        return `<path class="stroke-path" d="${d}" fill="none" stroke="#e11d48" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" style="--delay:${delay}s;--dur:0.55s" />`;
+      }).join('');
+    }
+
+    function playStrokeAnimation() {
+      const svg = document.getElementById('strokeSvg');
+      if (!svg) return;
+      const paths = svg.querySelectorAll('.stroke-path');
+      paths.forEach((p) => {
+        p.classList.remove('animate');
+        void p.offsetWidth;
+        p.classList.add('animate');
+      });
+    }
+
+    // =========================================================================
+    // 4. 渲染五十音表與詳解面板
+    // =========================================================================
+    function updateProgressUI() {
+      const total = allKanaList().length;
+      document.getElementById('totalKanaCount').textContent = total;
+      document.getElementById('masteredCount').textContent = state.mastered.length;
+    }
+
+    function toggleMastered(id) {
+      const idx = state.mastered.indexOf(id);
+      if (idx >= 0) state.mastered.splice(idx, 1);
+      else state.mastered.push(id);
+      localStorage.setItem('kana_mastered', JSON.stringify(state.mastered));
+      updateProgressUI();
+      renderGrid();
+      renderDetail();
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('kanaGrid');
+      const list = KANA_DATA[state.group].filter((item) => {
+        if (!state.search.trim()) return true;
+        const q = state.search.toLowerCase();
+        return (
+          item.hira.includes(q) ||
+          item.kata.includes(q) ||
+          item.romaji.toLowerCase().includes(q) ||
+          item.word.jp.includes(q) ||
+          item.word.zh.includes(q)
+        );
+      });
+
+      // 依行分組
+      const rows = {};
+      list.forEach((item) => {
+        if (!rows[item.row]) rows[item.row] = [];
+        rows[item.row].push(item);
+      });
+
+      const rowKeys = Object.keys(rows);
+      if (!rowKeys.length) {
+        grid.innerHTML = '<p class="text-center text-sm text-stone-400 py-8">找不到符合的假名或詞彙。</p>';
+        return;
+      }
+
+      grid.innerHTML = rowKeys
+        .map((rowName) => {
+          const cols = state.group === 'yoon' ? 'grid-cols-3' : 'grid-cols-5';
+          const cards = rows[rowName]
+            .map((item) => {
+              const char = state.script === 'hira' ? item.hira : item.kata;
+              const isSelected = item.id === state.selectedId;
+              const isMastered = state.mastered.includes(item.id);
+              return `
+                <button
+                  data-id="${item.id}"
+                  class="kana-card relative p-3 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5 ${
+                    isSelected
+                      ? 'border-rose-600 bg-rose-50/80 dark:bg-rose-950/50 ring-2 ring-rose-500/30'
+                      : 'border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-800/40 hover:border-rose-300'
+                  }"
+                >
+                  ${isMastered ? '<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500" title="已掌握"></span>' : ''}
+                  <span class="kana-char text-2xl sm:text-3xl font-bold leading-tight">${char}</span>
+                  ${state.showRomaji ? `<span class="text-xs font-medium text-stone-500 dark:text-stone-400">${item.romaji}</span>` : ''}
+                </button>
+              `;
+            })
+            .join('');
+
+          return `
+            <div class="flex items-center gap-2 sm:gap-3">
+              <div class="w-11 shrink-0 text-xs font-semibold text-stone-400 text-right">${rowName}</div>
+              <div class="flex-1 grid ${cols} gap-2">${cards}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('.kana-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedId = btn.dataset.id;
+          const item = allKanaList().find((k) => k.id === state.selectedId);
+          if (item) {
+            speakJP(state.script === 'hira' ? item.hira : item.kata, btn);
+          }
+          renderGrid();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const panel = document.getElementById('detailPanel');
+      const item = allKanaList().find((k) => k.id === state.selectedId) || KANA_DATA.seion[0];
+      const char = state.script === 'hira' ? item.hira : item.kata;
+      const altChar = state.script === 'hira' ? item.kata : item.hira;
+      const altLabel = state.script === 'hira' ? '片假名' : '平假名';
+      const isMastered = state.mastered.includes(item.id);
+
+      panel.innerHTML = `
+        <div class="flex items-start justify-between gap-4 border-b border-stone-100 dark:border-stone-800 pb-4">
+          <div class="flex items-center gap-4">
+            <div class="w-20 h-20 rounded-2xl bg-rose-600 text-white flex items-center justify-center kana-char text-5xl font-bold shadow">
+              ${char}
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-2xl font-bold">${item.romaji}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${item.row}</span>
+              </div>
+              <p class="text-sm text-stone-500 dark:text-stone-400 mt-1">
+                ${altLabel}：<span class="kana-char font-semibold text-stone-800 dark:text-stone-200">${altChar}</span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            id="masterBtn"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+              isMastered
+                ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-300 text-emerald-700 dark:text-emerald-300'
+                : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-50'
+            }"
+          >
+            ${isMastered ? '✓ 已掌握' : '標記掌握'}
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="speakCharBtn" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+            🔊 朗讀假名
+          </button>
+          <button id="speakWordBtn" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-sm font-semibold">
+            🔊 朗讀詞彙
+          </button>
+        </div>
+
+        <!-- 中國草書／漢字淵源與筆順動畫 -->
+        ${(() => {
+          const info = getOriginInfo(item);
+          return `
+            <div class="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/70 dark:border-stone-700 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-stone-400">草書／漢字淵源</div>
+                  <div class="text-sm font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
+                    源自 <span class="text-rose-600 dark:text-rose-400">${info.origin}</span>
+                    <span class="ml-1.5 text-xs px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">${info.originType}</span>
+                  </div>
+                </div>
+                <button id="replayStrokeBtn" class="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-semibold hover:border-rose-400">
+                  ↻ 重播筆順
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div class="relative h-32 rounded-xl bg-white dark:bg-stone-900 border border-dashed border-stone-300 dark:border-stone-700 flex items-center justify-center overflow-hidden">
+                  <div class="absolute inset-x-0 top-1/2 border-t border-stone-200/70 dark:border-stone-800"></div>
+                  <div class="absolute inset-y-0 left-1/2 border-l border-stone-200/70 dark:border-stone-800"></div>
+                  <span class="kana-char text-7xl font-bold text-stone-200 dark:text-stone-700 select-none">${char}</span>
+                  <svg id="strokeSvg" viewBox="0 0 120 120" class="absolute inset-0 w-full h-full">
+                    ${buildStrokePaths(char, info.strokes)}
+                  </svg>
+                </div>
+                <div class="text-xs text-stone-600 dark:text-stone-300 space-y-1.5">
+                  <p><strong class="text-stone-900 dark:text-white">參考筆畫：</strong>約 ${info.strokes} 畫</p>
+                  <p><strong class="text-stone-900 dark:text-white">書寫要點：</strong>先抓底字草書流向，起筆輕、轉折圓潤，再對照底字輪廓描繪。</p>
+                </div>
+              </div>
+            </div>
+          `;
+        })()}
+
+        <div class="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 text-sm">
+          <div class="font-semibold text-amber-800 dark:text-amber-300 mb-0.5">記憶聯想</div>
+          <p class="text-stone-700 dark:text-stone-300">${item.mnemonic}</p>
+        </div>
+
+        <!-- 常用生活詞彙 -->
+        <div class="space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-stone-400">常用生活詞彙</div>
+          <div class="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/70 dark:border-stone-700 flex items-center justify-between gap-3">
+            <div>
+              <div class="kana-char text-xl font-bold">${item.word.jp}</div>
+              <div class="text-xs text-stone-500 dark:text-stone-400">${item.word.romaji} · <span class="text-stone-800 dark:text-stone-200 font-medium">${item.word.zh}</span></div>
+            </div>
+            <button data-speak="${item.word.jp}" class="mini-speak p-2.5 rounded-xl bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-sm">🔊</button>
+          </div>
+        </div>
+
+        <!-- 日常生活句子 -->
+        <div class="space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-stone-400">日常生活句子</div>
+          <div class="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/70 dark:border-stone-700 space-y-2">
+            <div class="flex items-start justify-between gap-3">
+              <p class="kana-char text-lg font-semibold leading-snug">${item.sentence.jp}</p>
+              <button data-speak="${item.sentence.jp}" class="mini-speak shrink-0 p-2 rounded-xl bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-sm">🔊</button>
+            </div>
+            <p class="text-xs text-stone-500 dark:text-stone-400">${item.sentence.romaji}</p>
+            <p class="text-sm font-medium text-rose-700 dark:text-rose-300">${item.sentence.zh}</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('masterBtn').addEventListener('click', () => toggleMastered(item.id));
+      document.getElementById('speakCharBtn').addEventListener('click', (e) => speakJP(char, e.currentTarget));
+      document.getElementById('speakWordBtn').addEventListener('click', (e) => speakJP(item.word.jp, e.currentTarget));
+      const replayBtn = document.getElementById('replayStrokeBtn');
+      if (replayBtn) replayBtn.addEventListener('click', playStrokeAnimation);
+      panel.querySelectorAll('.mini-speak').forEach((btn) => {
+        btn.addEventListener('click', () => speakJP(btn.dataset.speak, btn));
+      });
+      playStrokeAnimation();
+    }
+
+    // =========================================================================
+    // 5. 基礎教材句型渲染
+    // =========================================================================
+    function renderPhraseTemplates() {
+      const container = document.getElementById('phraseTemplates');
+      container.innerHTML = PHRASE_TEMPLATES.map(
+        (p) => `
+          <div class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between gap-3">
+            <div>
+              <div class="kana-char font-semibold text-sm">${p.jp}</div>
+              <div class="text-xs text-stone-500 dark:text-stone-400">${p.romaji} — ${p.zh}</div>
+            </div>
+            <button data-speak="${p.jp}" class="mini-tpl-speak px-2.5 py-1.5 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs">🔊</button>
+          </div>
+        `
+      ).join('');
+
+      container.querySelectorAll('.mini-tpl-speak').forEach((btn) => {
+        btn.addEventListener('click', () => speakJP(btn.dataset.speak, btn));
+      });
+    }
+
+    // =========================================================================
+    // 6. 測驗邏輯
+    // =========================================================================
+    function generateQuizQuestion() {
+      const pool = allKanaList();
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      const distractors = [];
+      while (distractors.length < 3) {
+        const cand = pool[Math.floor(Math.random() * pool.length)];
+        if (cand.id !== target.id && !distractors.some((d) => d.id === cand.id)) {
+          distractors.push(cand);
+        }
+      }
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+      state.quiz.current = target;
+      state.quiz.answered = false;
+
+      const char = state.script === 'hira' ? target.hira : target.kata;
+      document.getElementById('quizKana').textContent = char;
+      document.getElementById('quizIndex').textContent = state.quiz.index;
+      document.getElementById('quizFeedback').classList.add('hidden');
+
+      const optContainer = document.getElementById('quizOptions');
+      optContainer.innerHTML = options
+        .map(
+          (opt) => `
+            <button
+              data-id="${opt.id}"
+              class="quiz-opt p-4 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/70 hover:border-rose-500 text-left transition"
+            >
+              <div class="font-bold text-base">${opt.romaji}</div>
+              <div class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">${opt.word.jp}（${opt.word.zh}）</div>
+            </button>
+          `
+        )
+        .join('');
+
+      optContainer.querySelectorAll('.quiz-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.quiz.answered) return;
+          state.quiz.answered = true;
+          const isCorrect = btn.dataset.id === target.id;
+          const fb = document.getElementById('quizFeedback');
+          fb.classList.remove('hidden');
+
+          if (isCorrect) {
+            state.quiz.score += 1;
+            document.getElementById('quizScore').textContent = state.quiz.score;
+            btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950');
+            fb.className = 'p-4 rounded-xl text-sm font-medium bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200';
+            fb.textContent = `答對了！${char}（${target.romaji}）— 例詞：${target.word.jp}（${target.word.zh}）`;
+          } else {
+            btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950');
+            const rightBtn = optContainer.querySelector(`[data-id="${target.id}"]`);
+            if (rightBtn) rightBtn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950');
+            fb.className = 'p-4 rounded-xl text-sm font-medium bg-rose-50 dark:bg-rose-950 text-rose-800 dark:text-rose-200';
+            fb.textContent = `再接再厲！正確答案是 ${target.romaji}（${target.word.jp}＝${target.word.zh}）。`;
+          }
+        });
+      });
+
+      speakJP(char);
+    }
+
+    // =========================================================================
+    // 7. 事件綁定與初始化
+    // =========================================================================
+    function initEvents() {
+      // 主分頁
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900';
+          });
+          btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium bg-white dark:bg-stone-700 shadow-sm';
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+          document.getElementById(`tab-${tab}`).classList.remove('hidden');
+          if (tab === 'quiz' && !state.quiz.current) generateQuizQuestion();
+        });
+      });
+
+      // 平/片假名
+      const hiraBtn = document.getElementById('scriptHira');
+      const kataBtn = document.getElementById('scriptKata');
+      hiraBtn.addEventListener('click', () => {
+        state.script = 'hira';
+        hiraBtn.className = 'script-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-rose-600 text-white';
+        kataBtn.className = 'script-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300';
+        renderGrid();
+        renderDetail();
+      });
+      kataBtn.addEventListener('click', () => {
+        state.script = 'kata';
+        kataBtn.className = 'script-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-rose-600 text-white';
+        hiraBtn.className = 'script-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold text-stone-600 dark:text-stone-300';
+        renderGrid();
+        renderDetail();
+      });
+
+      // 音類篩選
+      document.querySelectorAll('.group-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.group = btn.dataset.group;
+          document.querySelectorAll('.group-btn').forEach((b) => {
+            b.className = 'group-btn px-3 py-1.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300';
+          });
+          btn.className = 'group-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-white dark:bg-stone-700 shadow-sm';
+          state.selectedId = KANA_DATA[state.group][0].id;
+          renderGrid();
+          renderDetail();
+        });
+      });
+
+      // 搜尋與羅馬拼音
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderGrid();
+      });
+      document.getElementById('toggleRomaji').addEventListener('change', (e) => {
+        state.showRomaji = e.target.checked;
+        renderGrid();
+      });
+
+      // 測驗按鈕
+      document.getElementById('quizSpeakBtn').addEventListener('click', (e) => {
+        if (!state.quiz.current) return;
+        const char = state.script === 'hira' ? state.quiz.current.hira : state.quiz.current.kata;
+        speakJP(char, e.currentTarget);
+      });
+      document.getElementById('nextQuizBtn').addEventListener('click', () => {
+        state.quiz.index += 1;
+        generateQuizQuestion();
+      });
+
+      // 深色模式
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initEvents();
+      updateProgressUI();
+      updateVoiceStatus();
+      renderGrid();
+      renderDetail();
+      renderPhraseTemplates();
+    });
+  </script>
+</body>
+</html>
